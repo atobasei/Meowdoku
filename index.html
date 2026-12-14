@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meowdoku lab</title>
+<meta name="claude:search" content="An interactive math lab for Meowdoku, a logic puzzle where you place one cat per colour region with no two cats sharing a row or column or touching. Pick a colour palette and pixel-art cat coats, step through illustrated chapters, watch the board spin and grow in an animated induction proof, and explore solution counts with sliders and a coloured zone map. Resembles a Queens or Star Battle puzzle visualizer in the style of a math explainer video.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="band" style="padding-bottom:12px">
+ <div class="wrap">
+  <header>
+   <div>
+    <h1>Meowdoku lab</h1>
+    <p>One cat per colour. Never two in a row or a column. Cats never touch, not even at the corners. What does that force, and what does it allow?</p>
+   </div>
+   <button id="openSetup">Colours and cats</button>
+  </header>
+  <nav id="chapters" class="scroll" aria-label="Chapters"></nav>
+ </div>
+</div>
+
+<div class="band" style="padding-top:8px">
+ <div class="wrap" id="stage">
+  <div id="boardbox"><svg id="board" viewBox="0 0 100 100" role="img" aria-label="Meowdoku board"></svg></div>
+  <div id="side">
+   <h2 id="title"></h2>
+   <p id="caption"></p>
+   <div id="status"></div>
+   <div id="controls">
+    <div class="row" id="steps"></div>
+    <div id="play" class="hide">
+     <div class="slider"><label for="sizeSlider">Board size</label><input type="range" id="sizeSlider" min="1" max="14" value="5"><output id="sizeOut">5</output></div>
+     <div class="slider"><label for="catSlider">Cats</label><input type="range" id="catSlider" min="1" max="14" value="4"><output id="catOut">4</output></div>
+     <div class="slider"><label for="seedSlider">Seed</label><input type="range" id="seedSlider" min="1" max="200" value="17"><output id="seedOut">17</output></div>
+     <div class="row" style="margin-top:8px">
+      <button id="randomButton">Random board</button>
+      <button id="uniqueButton" class="go">Find a unique one</button>
+      <button id="stripesButton">Max-solution stripes</button>
+     </div>
+     <div class="row" style="margin-top:8px">
+      <button id="placeMode" class="on">Place cats</button>
+      <button id="paintMode">Paint colours</button>
+      <button id="deduceButton">Deduce a step</button>
+      <button id="clearButton">Clear cats</button>
+      <button id="undoButton">Undo</button>
+     </div>
+     <div id="brushes" class="hide" style="margin-top:10px" aria-label="Paint colour"></div>
+     <div id="miniBox" style="margin-top:14px">
+      <h3 id="miniTitle">Where this board sits</h3>
+      <svg id="miniChart"></svg>
+      <div class="legend" id="miniLegend"></div>
+     </div>
+    </div>
+    <div class="row" id="solutionNav"></div>
+    <div id="note" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="band" style="background:var(--panel)">
+ <div class="wrap bandhead">
+  <h2>Every spare row multiplies the ways the cats can sit</h2>
+  <p>The solid line counts every legal cat arrangement with no colours at all, which caps what any colouring can reach. The dashed line is the best striped colouring, which matched the true maximum in every case small enough to check exhaustively. The y axis is logarithmic: each gridline is ten times the one below.</p>
+  <div id="graphs">
+   <div class="gbox">
+    <h3>Solutions as cats grow</h3>
+    <div class="slider"><label for="kSlider">Spare rows</label><input type="range" id="kSlider" min="0" max="4" value="1"><output id="kOut">1</output></div>
+    <svg class="chart" id="chartByCats"></svg>
+    <div class="legend"><span><i style="border-color:var(--acc)"></i>no colours</span><span><i class="d" style="border-color:var(--acc2)"></i>best stripes</span></div>
+   </div>
+   <div class="gbox">
+    <h3>Solutions as spare rows grow</h3>
+    <div class="slider"><label for="nSlider">Cats</label><input type="range" id="nSlider" min="1" max="10" value="5"><output id="nOut">5</output></div>
+    <svg class="chart" id="chartByRows"></svg>
+    <div class="legend"><span><i class="d" style="border-color:var(--soft)"></i>touching allowed: C(n+k,n)²·n!</span><span><i style="border-color:var(--acc)"></i>no colours</span><span><i class="d" style="border-color:var(--acc2)"></i>best stripes</span></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div class="band">
+ <div class="wrap bandhead">
+  <h2>No board with four or more spare rows can ever be unique</h2>
+  <p>Each square is one board size: cats across, spare rows down (rows marked "short" have fewer rows than cats). Its colour says whether a board with exactly one solution exists there, and its strength and number show how many ways the cats can sit with no colours at all. Click any square to load that size into the playground.</p>
+  <div class="scroll"><div id="zoneMap"></div></div>
+  <div class="zkey">
+   <span style="--c:var(--zone-unique)">a unique board exists</span>
+   <span style="--c:var(--zone-many)">solutions exist, but never exactly one</span>
+   <span style="--c:var(--zone-open)">still open</span>
+   <span style="--c:var(--zone-none)">no solutions at all</span>
+  </div>
+  <p><strong>Why four spare rows can never work.</strong> Take any square in a spare row and a spare column. If no cat touches it, the cat of that square's colour could jump there, giving a second solution. A cat can only touch it diagonally, from the row just above or below, and each of those rows holds one cat that covers at most two such squares. So a spare row has at most 4 guarded squares, which means k ≤ 4. At k = 4 the guards are forced into the same two columns for every spare row, and two cats can guard only two spare rows, not four. Three spare rows are impossible up to 6 cats by exhaustive search; beyond that it is open.</p>
+ </div>
+</div>
+
+<div class="band" style="padding-top:0">
+ <div class="wrap" style="font-size:14px;color:var(--soft)">Example boards in each chapter were found by computer search and checked by the solver on this page. Counts come from exact dynamic programming. Pixel cats are original sprites made for this page.</div>
+</div>
+
+<div id="setup" class="hide" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+ <div id="setupCard">
+  <div class="setupTop">
+   <div>
+    <h2 id="setupTitle">Pick your colours and cats</h2>
+    <p style="margin:6px 0 0;color:var(--soft)">You can change these any time from the Colours and cats button.</p>
+   </div>
+   <svg id="setupPreview" viewBox="0 0 100 100" aria-label="Preview"></svg>
+  </div>
+  <div>
+   <h3>Region colours</h3>
+   <div class="choices" id="paletteChoices"></div>
+   <div id="customColours" class="hide" style="margin-top:10px"></div>
+  </div>
+  <div>
+   <h3>Cats</h3>
+   <div class="choices" id="coatChoices"></div>
+  </div>
+  <div class="row"><button id="closeSetup" class="go">Start</button></div>
+ </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/solver.js"></script>
+<script src="js/deduce.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/board.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
