@@ -2,6 +2,7 @@
 //   x axis: cats n (1 to 10)
 //   z axis: spare rows k (-3 to 4); negative k means fewer rows than cats
 //   y axis: number of solutions, log scale; zero sits on a floor below 1
+// Height and colour both show the median solution count of random boards in each column.
 // Needs three.js r128 + OrbitControls, js/data.js and js/cloud-data.js (CLOUD_DATA).
 
 var MIN_K = -3;
@@ -404,11 +405,9 @@ function catWord(n) {
 var medianGroup = new THREE.Group();
 var ceilingGroup = new THREE.Group();
 var stripesGroup = new THREE.Group();
-var cloudGroup = new THREE.Group();
 scene.add(medianGroup);
 scene.add(ceilingGroup);
 scene.add(stripesGroup);
-scene.add(cloudGroup);
 
 function buildLayers() {
   var medianMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.05, transparent: true, opacity: 0.92 });
@@ -433,74 +432,6 @@ function buildLayers() {
     stripesGroup.add(line);
   }
   stripesGroup.visible = false;
-
-  buildCloud();
-}
-
-// a soft round dot texture for the cloud
-function dotTexture() {
-  var paper = document.createElement("canvas");
-  paper.width = 64;
-  paper.height = 64;
-  var ctx = paper.getContext("2d");
-  var glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  glow.addColorStop(0, "rgba(255,255,255,1)");
-  glow.addColorStop(0.35, "rgba(255,255,255,0.8)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(paper);
-}
-
-// deterministic jitter so the cloud looks the same on every load
-var jitterState = 12345;
-function jitter() {
-  jitterState = (jitterState * 1103515245 + 12345) & 0x7fffffff;
-  return jitterState / 0x7fffffff;
-}
-
-function buildCloud() {
-  var texture = dotTexture();
-  var positions = [];
-  var colours = [];
-  var uniquePositions = [];
-  for (var i = 0; i < CLOUD_DATA.length; i++) {
-    var entry = CLOUD_DATA[i];
-    for (var s = 0; s < entry.counts.length; s++) {
-      var count = entry.counts[s];
-      // spread dots in a small disc around the column so density shows
-      var angle = jitter() * Math.PI * 2;
-      var radius = Math.sqrt(jitter()) * 0.42;
-      var x = xOf(entry.n) + Math.cos(angle) * radius;
-      var z = zOf(entry.k) + Math.sin(angle) * radius;
-      var y = yOf(count);
-      if (count === 0) {
-        y = FLOOR_Y + 0.03 + jitter() * 0.06;
-      }
-      if (count === 1) {
-        uniquePositions.push(x, y, z);
-        continue;
-      }
-      positions.push(x, y, z);
-      var colour;
-      if (count === 0) {
-        colour = new THREE.Color(0.35, 0.32, 0.45);
-      } else {
-        colour = rampColour(y);
-      }
-      colours.push(colour.r, colour.g, colour.b);
-    }
-  }
-  var geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-  var material = new THREE.PointsMaterial({ size: 0.16, map: texture, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-  cloudGroup.add(new THREE.Points(geometry, material));
-
-  var uniqueGeometry = new THREE.BufferGeometry();
-  uniqueGeometry.setAttribute("position", new THREE.Float32BufferAttribute(uniquePositions, 3));
-  var uniqueMaterial = new THREE.PointsMaterial({ size: 0.2, map: texture, color: 0xff5a4e, transparent: true, depthWrite: false, sizeAttenuation: true });
-  cloudGroup.add(new THREE.Points(uniqueGeometry, uniqueMaterial));
 }
 
 // ------------------------------------------------------------ hover readout
@@ -643,7 +574,6 @@ function start() {
   buildFrame();
   buildLayers();
   document.getElementById("ramp").style.background = rampCss();
-  wireToggle("tCloud", cloudGroup);
   wireToggle("tMedian", medianGroup);
   wireToggle("tCeiling", ceilingGroup);
   wireToggle("tStripes", stripesGroup);

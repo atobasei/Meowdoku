@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowdoku solution space</title>
-<meta name="claude:search" content="A rotatable 3D chart of the Meowdoku solution space: cats across one axis, spare rows across another, and the number of solutions as height on a log scale. A glowing cloud shows 200 random boards per size, a coloured surface traces their median, and a glass sheet marks the most any colouring could allow, above a dark floor where boards have no solutions. Drag to orbit, scroll to zoom, hover for numbers.">
+<meta name="claude:search" content="A rotatable 3D chart of the Meowdoku solution space: cats across one axis, spare rows across another, and the number of solutions as height on a log scale. A smooth surface coloured from deep purple to yellow traces the median of 200 random boards per size, and a glass sheet marks the most any colouring could allow, above a dark floor where boards have no solutions. Drag to orbit, scroll to zoom, hover for numbers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
 <div id="top">
  <div>
   <h1>The Meowdoku solution space</h1>
-  <p>Cats run left to right, spare rows run front to back, and height is the number of solutions on a log scale. Each glowing dot is one random board; the coloured surface follows their median.</p>
+  <p>Cats run left to right, spare rows run front to back. Height and colour show how many solutions a typical random board has: the median of 200 boards per size, on a log scale.</p>
  </div>
  <a href="index.html">Back to the lab</a>
 </div>
@@ -62,7 +62,6 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
 </div>
 
 <div id="controls">
- <button id="tCloud" class="on">Random-board cloud</button>
  <button id="tMedian" class="on">Median surface</button>
  <button id="tCeiling" class="on">Most possible (no colours)</button>
  <button id="tStripes">Best stripes</button>
@@ -71,7 +70,6 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
 </div>
 <div id="key">
  <span>fewer solutions<span id="ramp"></span>more solutions</span>
- <span><i style="background:#ff5a4e"></i>a board with exactly one solution</span>
  <span><i style="background:#2a2638;border:1px solid #4a4560"></i>floor: zero solutions</span>
  <span><i style="background:#cfd8ff;opacity:.5"></i>glass: most any colouring could allow</span>
 </div>
@@ -79,11 +77,11 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
 <div id="notes">
  <div>
   <h2>The dark floor</h2>
-  <p>Everything in front of the zero line has <strong>fewer rows than cats</strong>, so no board there has any solution: pigeonhole. Dots that land on the floor further back are random boards that happen to have no solution at all.</p>
+  <p>Everything in front of the zero line has <strong>fewer rows than cats</strong>, so no board there has any solution: pigeonhole. Where the surface sinks back to the floor further in, the typical random board has no solution either.</p>
  </div>
  <div>
   <h2>Square boards are fragile</h2>
-  <p>Along the k = 0 edge most random boards have <strong>no solution</strong>: from 7 cats up, the median is zero. One spare row changes that completely; every column behind it rises steadily.</p>
+  <p>Along the k = 0 edge the surface stays dark: from 7 cats up, the median random board has <strong>no solution</strong>. One spare row changes that completely, and the colour warms steadily behind it.</p>
  </div>
  <div>
   <h2>Room grows faster than freedom</h2>
@@ -91,7 +89,7 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
  </div>
  <div>
   <h2>Where unique boards live</h2>
-  <p>Red dots are random boards with exactly one solution. They cluster near the front edge, where the board is tight. Past three spare rows they <strong>cannot exist at all</strong>, as the spare-row limit proof in the lab shows.</p>
+  <p>Boards with exactly one solution sit in the darkest strip just behind the zero line, where boards are tight; hover a column to see what share of random boards were unique. Past three spare rows they <strong>cannot exist at all</strong>, as the spare-row limit proof in the lab shows.</p>
  </div>
 </div>
 
