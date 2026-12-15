@@ -224,14 +224,6 @@ function buildFrame() {
   floor.position.set((x0 + x1) / 2, FLOOR_Y - 0.01, (zZero + zBack) / 2);
   frame.add(floor);
 
-  // floor grid
-  for (var n = 1; n <= MAX_N; n++) {
-    addLine([new THREE.Vector3(xOf(n), FLOOR_Y, zFront), new THREE.Vector3(xOf(n), FLOOR_Y, zBack)], 0x3a3550, 0.6, frame);
-  }
-  for (var k = MIN_K; k <= MAX_K; k++) {
-    addLine([new THREE.Vector3(x0, FLOOR_Y, zOf(k)), new THREE.Vector3(x1, FLOOR_Y, zOf(k))], 0x3a3550, 0.6, frame);
-  }
-
   // back and left walls: one line per hundredfold of solutions
   var wallTop = TOP_Y + 0.2;
   for (var power = 0; power <= 12; power += 2) {
@@ -289,41 +281,106 @@ function superscriptText(power) {
   return out;
 }
 
-// A surface over the (n, k) grid, heights from valueAt(n, k).
-function buildSurface(valueAt, material, colourByHeight) {
+// Catmull-Rom interpolation between p1 and p2 (t from 0 to 1).
+function catmullRom(p0, p1, p2, p3, t) {
+  var t2 = t * t;
+  var t3 = t2 * t;
+  return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3);
+}
+
+function clampIndex(i, count) {
+  if (i < 0) {
+    return 0;
+  }
+  if (i > count - 1) {
+    return count - 1;
+  }
+  return i;
+}
+
+// Smooth height at a fractional grid position (u along n, v along k).
+// The result is kept between the lowest and highest of the four nearest grid points,
+// so cliffs (like the drop to the zero floor) do not ripple.
+function smoothHeight(heights, u, v) {
+  var rows = heights.length;
+  var cols = heights[0].length;
+  var c1 = Math.floor(u);
+  var r1 = Math.floor(v);
+  if (c1 > cols - 2) {
+    c1 = cols - 2;
+  }
+  if (r1 > rows - 2) {
+    r1 = rows - 2;
+  }
+  var tu = u - c1;
+  var tv = v - r1;
+  var across = [];
+  for (var dr = -1; dr <= 2; dr++) {
+    var row = heights[clampIndex(r1 + dr, rows)];
+    across.push(catmullRom(
+      row[clampIndex(c1 - 1, cols)], row[c1], row[clampIndex(c1 + 1, cols)], row[clampIndex(c1 + 2, cols)], tu
+    ));
+  }
+  var value = catmullRom(across[0], across[1], across[2], across[3], tv);
+  var corners = [heights[r1][c1], heights[r1][c1 + 1], heights[r1 + 1][c1], heights[r1 + 1][c1 + 1]];
+  var low = Math.min.apply(null, corners);
+  var high = Math.max.apply(null, corners);
+  if (value < low) {
+    value = low;
+  }
+  if (value > high) {
+    value = high;
+  }
+  return value;
+}
+
+// A smooth surface over the (n, k) grid, heights from valueAt(n, k),
+// with STEPS subdivisions per grid cell so colour flows continuously.
+var STEPS = 10;
+
+// firstK: the lowest k the surface covers
+function buildSurface(valueAt, material, colourByHeight, firstK) {
+  var cols = MAX_N;
+  var rows = MAX_K - firstK + 1;
+  var heights = [];
+  for (var r = 0; r < rows; r++) {
+    var line = [];
+    for (var c = 0; c < cols; c++) {
+      line.push(yOf(valueAt(c + 1, firstK + r)));
+    }
+    heights.push(line);
+  }
+  var across = (cols - 1) * STEPS + 1;
+  var deep = (rows - 1) * STEPS + 1;
   var positions = [];
   var colours = [];
   var indices = [];
-  var cols = MAX_N;
-  var rows = MAX_K - MIN_K + 1;
-  var missing = [];
-  for (var r = 0; r < rows; r++) {
-    var k = MIN_K + r;
-    for (var c = 0; c < cols; c++) {
-      var n = c + 1;
-      var value = valueAt(n, k);
-      missing.push(value === null || value === undefined);
-      var y = yOf(value);
-      positions.push(xOf(n), y, zOf(k));
+  var dark = new THREE.Color(0.06, 0.055, 0.1);
+  for (var j = 0; j < deep; j++) {
+    var v = j / STEPS;
+    var k = firstK + v;
+    for (var i = 0; i < across; i++) {
+      var u = i / STEPS;
+      var y = smoothHeight(heights, u, v);
+      positions.push(xOf(1 + u), y, zOf(k));
       var colour;
-      if (k < 0 || value === 0) {
-        colour = new THREE.Color(0.1, 0.09, 0.15);
+      if (k < -0.5 || y <= FLOOR_Y + 0.02) {
+        colour = dark;
+      } else if (y < 0) {
+        // between the zero floor and one solution: fade up from dark
+        colour = dark.clone().lerp(rampColour(0), (y - FLOOR_Y) / (0 - FLOOR_Y));
       } else {
         colour = rampColour(y);
       }
       colours.push(colour.r, colour.g, colour.b);
     }
   }
-  for (var r2 = 0; r2 < rows - 1; r2++) {
-    for (var c2 = 0; c2 < cols - 1; c2++) {
-      var a = r2 * cols + c2;
+  for (var j2 = 0; j2 < deep - 1; j2++) {
+    for (var i2 = 0; i2 < across - 1; i2++) {
+      var a = j2 * across + i2;
       var b = a + 1;
-      var d = a + cols;
+      var d = a + across;
       var e = d + 1;
-      // leave a gap where a column was not computed
-      if (missing[a] || missing[b] || missing[d] || missing[e]) {
-        continue;
-      }
       indices.push(a, d, b, b, d, e);
     }
   }
@@ -335,34 +392,6 @@ function buildSurface(valueAt, material, colourByHeight) {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return new THREE.Mesh(geometry, material);
-}
-
-// grid lines drawn on top of a surface, along n and along k
-function buildSurfaceLines(valueAt, colour, opacity) {
-  var group = new THREE.Group();
-  for (var k = MIN_K; k <= MAX_K; k++) {
-    var points = [];
-    for (var n = 1; n <= MAX_N; n++) {
-      var value = valueAt(n, k);
-      if (value === null || value === undefined) {
-        continue;
-      }
-      points.push(new THREE.Vector3(xOf(n), yOf(value) + 0.01, zOf(k)));
-    }
-    addLine(points, colour, opacity, group);
-  }
-  for (var n2 = 1; n2 <= MAX_N; n2++) {
-    var points2 = [];
-    for (var k2 = MIN_K; k2 <= MAX_K; k2++) {
-      var value2 = valueAt(n2, k2);
-      if (value2 === null || value2 === undefined) {
-        continue;
-      }
-      points2.push(new THREE.Vector3(xOf(n2), yOf(value2) + 0.01, zOf(k2)));
-    }
-    addLine(points2, colour, opacity, group);
-  }
-  return group;
 }
 
 function catWord(n) {
@@ -382,13 +411,11 @@ scene.add(stripesGroup);
 scene.add(cloudGroup);
 
 function buildLayers() {
-  var medianMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.88 });
-  medianGroup.add(buildSurface(medianAt, medianMaterial, true));
-  medianGroup.add(buildSurfaceLines(medianAt, 0xffffff, 0.28));
+  var medianMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.45, metalness: 0.05, transparent: true, opacity: 0.92 });
+  medianGroup.add(buildSurface(medianAt, medianMaterial, true, MIN_K));
 
-  var glass = new THREE.MeshStandardMaterial({ color: 0xcfd8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.1, roughness: 0.2, depthWrite: false });
-  ceilingGroup.add(buildSurface(ceilingAt, glass, false));
-  ceilingGroup.add(buildSurfaceLines(ceilingAt, 0xcfd8ff, 0.4));
+  var glass = new THREE.MeshStandardMaterial({ color: 0xcfd8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.16, roughness: 0.2, depthWrite: false });
+  ceilingGroup.add(buildSurface(ceilingAt, glass, false, 0));
 
   // best striped colouring, one dashed line per k
   for (var k = 0; k <= MAX_K; k++) {
@@ -443,7 +470,7 @@ function buildCloud() {
       var count = entry.counts[s];
       // spread dots in a small disc around the column so density shows
       var angle = jitter() * Math.PI * 2;
-      var radius = Math.sqrt(jitter()) * 0.3;
+      var radius = Math.sqrt(jitter()) * 0.42;
       var x = xOf(entry.n) + Math.cos(angle) * radius;
       var z = zOf(entry.k) + Math.sin(angle) * radius;
       var y = yOf(count);
@@ -467,7 +494,7 @@ function buildCloud() {
   var geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
-  var material = new THREE.PointsMaterial({ size: 0.11, map: texture, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  var material = new THREE.PointsMaterial({ size: 0.16, map: texture, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
   cloudGroup.add(new THREE.Points(geometry, material));
 
   var uniqueGeometry = new THREE.BufferGeometry();
