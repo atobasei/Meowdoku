@@ -21,6 +21,10 @@ browser, or serve the folder with any static server.
 | No single squares | Unique boards with a spare row and no one-square colours |
 | Playground | Sliders, a region painter, a unique-board generator, step-by-step deduction, a live chart |
 
+`solution-space.html` is a rotatable 3D view of the whole solution space: cats, spare
+rows and solution count (log scale), with a cloud of 200 random boards per size, their
+median as a coloured surface, and the no-colour maximum as a glass sheet.
+
 Below the chapters: solution-count graphs with sliders, and a zone map of every board
 size (click a square to load it into the playground). The Colours and cats button picks
 the region palette (or custom colours) and the pixel-art cat coats.
@@ -37,6 +41,8 @@ the region palette (or custom colours) and the pixel-art cat coats.
 | `js/board.js` | Draws a board and spins it |
 | `js/charts.js` | Log-scale line charts and the zone map |
 | `js/app.js` | Chapters, playground and settings |
+| `solution-space.html`, `js/space.js` | The 3D solution space (three.js) |
+| `js/cloud-data.js` | Solution counts of the random boards behind the 3D cloud |
 | `research/` | The Python, C and JavaScript used to find and check every result |
 | `docs/findings.md` | The results, with proofs |
 

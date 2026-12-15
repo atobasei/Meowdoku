@@ -29,6 +29,8 @@ button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); 
 button.go { background: var(--acc); border-color: var(--acc); color: #fff; }
 button:disabled { opacity: .35; cursor: default; }
 .scroll { overflow-x: auto; }
+a.pill { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 700; text-decoration: none; }
+a.pill:focus-visible { outline: 3px solid var(--acc2); outline-offset: 2px; }
 .hide { display: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 

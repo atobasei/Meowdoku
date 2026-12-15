@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meowdoku solution space</title>
+<meta name="claude:search" content="A rotatable 3D chart of the Meowdoku solution space: cats across one axis, spare rows across another, and the number of solutions as height on a log scale. A glowing cloud shows 200 random boards per size, a coloured surface traces their median, and a glass sheet marks the most any colouring could allow, above a dark floor where boards have no solutions. Drag to orbit, scroll to zoom, hover for numbers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: dark; --bg: #0d0c14; --ink: #f1eef5; --soft: #a9a3b8; --line: #2b2838; --panel: #16141f; --acc: #ff5a4e; --cool: #6f93ff; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Nunito, system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: Fredoka, Nunito, sans-serif; font-weight: 600; line-height: 1.05; margin: 0; }
+a { color: var(--ink); }
+button { font: inherit; color: inherit; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 700; }
+button:hover { border-color: var(--soft); }
+button:focus-visible { outline: 3px solid var(--cool); outline-offset: 2px; }
+button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+#top { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: end; justify-content: space-between; padding: 20px max(4vw, 16px) 10px; }
+#top h1 { font-size: clamp(30px, 4.4vw, 48px); }
+#top p { margin: 6px 0 0; color: var(--soft); max-width: 64ch; }
+#stage { position: relative; height: min(78vh, 820px); min-height: 420px; margin: 0 max(4vw, 16px); border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 50% 30%, #1d1a2e 0%, var(--bg) 70%); }
+#scene { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#scene:active { cursor: grabbing; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); }
+#readout { position: absolute; left: 16px; top: 16px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; width: min(300px, calc(100% - 32px)); pointer-events: none; }
+#readout h2 { font-size: 22px; margin-bottom: 6px; }
+#readout dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 14px; }
+#readout dt { color: var(--soft); }
+#readout dd { margin: 0; font-weight: 700; text-align: right; }
+#hint { position: absolute; right: 16px; bottom: 14px; font-size: 13px; color: var(--soft); }
+#controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px max(4vw, 16px) 0; }
+#key { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 12px max(4vw, 16px) 0; font-size: 14px; color: var(--soft); align-items: center; }
+#key i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+#ramp { width: 160px; height: 12px; border-radius: 6px; display: inline-block; vertical-align: middle; margin: 0 6px; }
+#notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 32px; padding: 28px max(4vw, 16px) 40px; max-width: 1300px; }
+#notes h2 { font-size: 22px; margin-bottom: 6px; }
+#notes p { margin: 0; color: var(--soft); }
+#notes strong { color: var(--ink); }
+</style>
+</head>
+<body>
+<div id="top">
+ <div>
+  <h1>The Meowdoku solution space</h1>
+  <p>Cats run left to right, spare rows run front to back, and height is the number of solutions on a log scale. Each glowing dot is one random board; the coloured surface follows their median.</p>
+ </div>
+ <a href="index.html">Back to the lab</a>
+</div>
+
+<div id="stage">
+ <canvas id="scene" aria-label="3D chart of Meowdoku solution counts"></canvas>
+ <div id="loading">Loading the 3D view…</div>
+ <div id="readout">
+  <h2 id="roTitle">Hover a column</h2>
+  <dl id="roList"><dt>Drag</dt><dd>to orbit</dd><dt>Scroll</dt><dd>to zoom</dd></dl>
+ </div>
+ <div id="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</div>
+</div>
+
+<div id="controls">
+ <button id="tCloud" class="on">Random-board cloud</button>
+ <button id="tMedian" class="on">Median surface</button>
+ <button id="tCeiling" class="on">Most possible (no colours)</button>
+ <button id="tStripes">Best stripes</button>
+ <button id="tSpin">Auto-rotate</button>
+ <button id="tReset">Reset view</button>
+</div>
+<div id="key">
+ <span>fewer solutions<span id="ramp"></span>more solutions</span>
+ <span><i style="background:#ff5a4e"></i>a board with exactly one solution</span>
+ <span><i style="background:#2a2638;border:1px solid #4a4560"></i>floor: zero solutions</span>
+ <span><i style="background:#cfd8ff;opacity:.5"></i>glass: most any colouring could allow</span>
+</div>
+
+<div id="notes">
+ <div>
+  <h2>The dark floor</h2>
+  <p>Everything in front of the zero line has <strong>fewer rows than cats</strong>, so no board there has any solution: pigeonhole. Dots that land on the floor further back are random boards that happen to have no solution at all.</p>
+ </div>
+ <div>
+  <h2>Square boards are fragile</h2>
+  <p>Along the k = 0 edge most random boards have <strong>no solution</strong>: from 7 cats up, the median is zero. One spare row changes that completely; every column behind it rises steadily.</p>
+ </div>
+ <div>
+  <h2>Room grows faster than freedom</h2>
+  <p>The glass sheet counts every legal cat arrangement ignoring colours. Random colourings sit orders of magnitude below it, and the gap widens with every extra cat, because each colour must catch exactly one cat.</p>
+ </div>
+ <div>
+  <h2>Where unique boards live</h2>
+  <p>Red dots are random boards with exactly one solution. They cluster near the front edge, where the board is tight. Past three spare rows they <strong>cannot exist at all</strong>, as the spare-row limit proof in the lab shows.</p>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cloud-data.js"></script>
+<script src="js/space.js"></script>
+</body>
+</html>

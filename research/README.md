@@ -13,6 +13,7 @@ Python scripts need `pip install python-sat`. C programs build with `gcc -O3 -o 
 | `filtered.py`, `satreps.py`, `seeded.py` | SAT-check only the placements that pass that test (seeded.py also forbids one- and two-cat moves up front) | `python3 seeded.py 7 3 p73.txt` |
 | `sample.py` | Random sampling of intended solutions (finds examples, proves nothing) | `python3 sample.py 6 3 600` |
 | `deduce.py` | Solves boards with human-style rules and reports which rules were needed | `python3 deduce.py` |
+| `seedcloud.c` | Counts the solutions of random boards (same generator as the lab) for each n and k; feeds the 3D page | `./seedcloud 10 4 200 2000000000 > cloud.json` |
 | `multi.py` | Finds the 5×5 example where one cat can sit in two rows | `python3 multi.py` |
 
 The SAT search fixes an intended solution (one per symmetry class) and asks for a colouring
