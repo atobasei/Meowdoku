@@ -474,7 +474,7 @@ function chapterIntro() {
     view.cats = copyCells(result.solutions[0]);
   }
   setText("title", "Can a board have one solution and room to spare?");
-  byId("caption").innerHTML = "In Meowdoku every colour gets exactly one cat. No two cats share a row or a column, and cats never touch, not even at the corners. The usual board is n×n for n colours, and a good puzzle has <b>exactly one solution</b>. So: can a board with <b>more rows than cats</b> still have just one solution? And how does the number of solutions change as you stretch the board or add cats? Play around and find out!";
+  byId("caption").innerHTML = "In Meowdoku every colour gets exactly one cat. No two cats share a row or a column, and cats never touch. The usual board is n×n for n colours, and a good puzzle has <b>exactly one solution</b>. So can a board with <b>more rows than cats</b> still have just one solution? And how does the number of solutions change as you stretch the board or add cats? Play around and find out!";
   setStatus([["1", "cat per colour"], ["1", "cat at most per row or column"], ["0", "cats touching"]]);
   setSteps([
     { text: "Open the playground", primary: true, onClick: function () { openChapter("playground"); } },
