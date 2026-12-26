@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meowdoku lab</title>
-<meta name="claude:search" content="An interactive math lab for Meowdoku, a logic puzzle where you place one cat per colour region with no two cats sharing a row or column or touching. Pick a colour palette and pixel-art cat coats, step through illustrated chapters, watch the board spin and grow in an animated induction proof, and explore solution counts with sliders and a coloured zone map. Resembles a Queens or Star Battle puzzle visualizer in the style of a math explainer video.">
+<meta name="claude:search" content="An interactive playground for Meowdoku, a logic puzzle where you place one cat per colour region with no two cats sharing a row or column or touching. Pick a colour palette and pixel-art cat coats, build and solve boards of any size, watch a board spin and grow in an animated induction, and explore solution counts with sliders, a coloured zone map and a 3D view. Resembles a Queens or Star Battle puzzle visualizer in the style of a math explainer video.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -24,7 +24,7 @@
  </div>
 </div>
 
-<div class="band" style="padding-top:8px">
+<div class="band" id="boardBand" style="padding-top:8px">
  <div class="wrap" id="stage">
   <div id="boardbox"><svg id="board" viewBox="0 0 100 100" role="img" aria-label="Meowdoku board"></svg></div>
   <div id="side">
@@ -63,7 +63,7 @@
  </div>
 </div>
 
-<div class="band" style="background:var(--panel)">
+<div class="band spaceBand" style="background:var(--panel)">
  <div class="wrap bandhead">
   <h2>Every spare row multiplies the ways the cats can sit</h2>
   <p>The solid line counts every legal cat arrangement with no colours at all, which caps what any colouring can reach. The dashed line is the best striped colouring, which matched the true maximum in every case small enough to check exhaustively. The y axis is logarithmic: each gridline is ten times the one below.</p>
@@ -84,9 +84,9 @@
  </div>
 </div>
 
-<div class="band">
+<div class="band spaceBand">
  <div class="wrap bandhead">
-  <h2>No board with four or more spare rows can ever be unique</h2>
+  <h2 id="zoneHeading">Which board sizes can have exactly one solution?</h2>
   <p>Each square is one board size: cats across, spare rows down (rows marked "short" have fewer rows than cats). Its colour says whether a board with exactly one solution exists there, and its strength and number show how many ways the cats can sit with no colours at all. Click any square to load that size into the playground.</p>
   <div class="scroll"><div id="zoneMap"></div></div>
   <div class="zkey">
@@ -95,12 +95,12 @@
    <span style="--c:var(--zone-open)">still open</span>
    <span style="--c:var(--zone-none)">no solutions at all</span>
   </div>
-  <p><strong>Why four spare rows can never work.</strong> Take any square in a spare row and a spare column. If no cat touches it, the cat of that square's colour could jump there, giving a second solution. A cat can only touch it diagonally, from the row just above or below, and each of those rows holds one cat that covers at most two such squares. So a spare row has at most 4 guarded squares, which means k ≤ 4. At k = 4 the guards are forced into the same two columns for every spare row, and two cats can guard only two spare rows, not four. Three spare rows are impossible up to 6 cats by exhaustive search; beyond that it is open.</p>
+  <p><a class="pill" href="solution-space.html">Open the 3D solution space</a></p>
  </div>
 </div>
 
 <div class="band" style="padding-top:0">
- <div class="wrap" style="font-size:14px;color:var(--soft)">Example boards in each chapter were found by computer search and checked by the solver on this page. Counts come from exact dynamic programming. Pixel cats are original sprites made for this page.</div>
+ <div class="wrap" style="font-size:14px;color:var(--soft)">Boards on this site were found by computer search and checked by the solver on the page. Counts come from exact dynamic programming. Pixel cats are original sprites made for this page.</div>
 </div>
 
 <div id="setup" class="hide" role="dialog" aria-modal="true" aria-labelledby="setupTitle">

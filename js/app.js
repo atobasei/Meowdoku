@@ -302,171 +302,6 @@ function resetChapter(grid) {
   setSteps([]);
 }
 
-function chapterRules() {
-  var found = findUniqueBoard(5, 5, 11, 800);
-  var grid = found.grid;
-  if (!grid) {
-    grid = randomBoard(5, 5, 3);
-  }
-  resetChapter(grid);
-  var result = solveBoard(grid, 5, 3);
-  var solution = result.solutions[0];
-  setText("title", "Exactly one solution, so every row gets a cat");
-  byId("caption").innerHTML = "A 5×5 board has 5 colours and 5 cats. Five cats, five rows, and no row can hold two, so <b>every row holds exactly one cat</b>, and so does every column. That is why a row with a single open square is an instant cat.";
-  setStatus([[5, "cats"], [5, "rows"], solutionLabel(result)]);
-  var revealed = 0;
-  setSteps([
-    {
-      text: "Reveal a cat", primary: true, onClick: function () {
-        if (revealed < solution.length) {
-          view.cats.push(solution[revealed]);
-          view.hiRows = [solution[revealed][0]];
-          view.hiCols = [solution[revealed][1]];
-          revealed++;
-          render();
-        }
-      }
-    },
-    {
-      text: "Reset", onClick: function () {
-        revealed = 0;
-        view.cats = [];
-        view.hiRows = [];
-        view.hiCols = [];
-        render();
-      }
-    }
-  ]);
-  render();
-}
-
-function chapterPigeonhole() {
-  resetChapter([[0]]);
-  setText("title", "Fewer rows than cats means zero solutions");
-  byId("caption").innerHTML = "Give n cats only n−k rows. Seat one cat per row and you run out of rows with <b>k cats still standing</b>. Rotate the board and the same holds for columns, so an n×(n+1) board fails too. The grey rows do not exist; the faded cats have nowhere to go.";
-  byId("steps").innerHTML = '<div style="width:100%;display:grid;gap:6px"><div class="slider"><label for="pigeonCats">Cats</label><input type="range" id="pigeonCats" min="2" max="9" value="5"><output id="pigeonCatsOut">5</output></div><div class="slider"><label for="pigeonMissing">Missing rows</label><input type="range" id="pigeonMissing" min="1" max="3" value="1"><output id="pigeonMissingOut">1</output></div></div>';
-
-  function update() {
-    var cats = Number(byId("pigeonCats").value);
-    var missing = Number(byId("pigeonMissing").value);
-    if (missing >= cats) {
-      missing = cats - 1;
-      byId("pigeonMissing").value = missing;
-    }
-    setText("pigeonCatsOut", cats);
-    setText("pigeonMissingOut", missing);
-    var rows = cats - missing;
-    var grid = [];
-    for (var r = 0; r < cats; r++) {
-      var line = [];
-      for (var c = 0; c < cats; c++) {
-        if (r < rows) {
-          line.push(c);
-        } else {
-          line.push(-1);
-        }
-      }
-      grid.push(line);
-    }
-    view = emptyView(grid);
-    // odd columns first, then even: cats in neighbouring rows never touch
-    var order = [];
-    for (var odd = 1; odd < cats; odd += 2) {
-      order.push(odd);
-    }
-    for (var even = 0; even < cats; even += 2) {
-      order.push(even);
-    }
-    for (var row = 0; row < cats; row++) {
-      if (row < rows) {
-        view.cats.push([row, order[row]]);
-      } else {
-        view.ghosts.push([row, order[row]]);
-        view.hiRows.push(row);
-      }
-    }
-    render();
-    setStatus([[cats, "cats"], [rows, "rows"], [0, "solutions"]]);
-    var plural = " cat is";
-    if (missing > 1) {
-      plural = " cats are";
-    }
-    setText("note", rows + " rows can seat at most " + rows + " cats. " + missing + plural + " left with no legal row, so the board has no solution, whatever the colours.");
-  }
-
-  byId("pigeonCats").addEventListener("input", update);
-  byId("pigeonMissing").addEventListener("input", update);
-  update();
-}
-
-function chapterExtraRow() {
-  var grid = EXAMPLE_BOARDS.wander.grid;
-  resetChapter(grid);
-  var result = solveBoard(grid, 4, 10);
-  setText("title", "An extra row lets one cat wander");
-  byId("caption").innerHTML = "4 cats on a 5×5 board. Three cats are pinned, but <b>one colour's cat can sit in either of two rows</b>. A player who reaches this point has to guess, which breaks the spirit of the game.";
-  setStatus([[4, "cats"], [5, "rows"], solutionLabel(result)]);
-  setSolutionNav(result.solutions, result.capped);
-}
-
-function chapterUniqueAnyway() {
-  var board = EXAMPLE_BOARDS.base4;
-  resetChapter(board.grid);
-  setText("title", "3 cats, 4 rows, still one solution");
-  byId("caption").innerHTML = "The two single-square colours force their cats. Those cats block their rows, columns and neighbours, and the big colour is left with <b>exactly one legal square</b>: the top-left corner. One row and one column stay empty forever.";
-  setStatus([[3, "cats"], [4, "rows"], solutionLabel(solveBoard(board.grid, 3, 5))]);
-  var stage = 0;
-
-  function show() {
-    view.marks = [];
-    view.cats = [];
-    if (stage >= 1) {
-      view.cats.push([1, 2]);
-    }
-    if (stage >= 2) {
-      view.cats.push([3, 1]);
-    }
-    if (stage === 3) {
-      for (var r = 0; r < 4; r++) {
-        for (var c = 0; c < 4; c++) {
-          if (board.grid[r][c] !== 0) {
-            continue;
-          }
-          var blocked = false;
-          for (var i = 0; i < view.cats.length; i++) {
-            if (catsClash(view.cats[i], [r, c])) {
-              blocked = true;
-            }
-          }
-          if (blocked) {
-            view.marks.push([r, c]);
-          }
-        }
-      }
-    }
-    if (stage === 4) {
-      view.cats.push([0, 0]);
-    }
-    render();
-  }
-
-  setSteps([
-    {
-      text: "Step", primary: true, onClick: function () {
-        stage = (stage + 1) % 5;
-        show();
-      }
-    },
-    {
-      text: "Show solution", onClick: function () {
-        stage = 4;
-        show();
-      }
-    }
-  ]);
-  show();
-}
-
 // The induction: each step picks a free corner, spins the board so that corner
 // sits at the bottom-right, then grows a new row, column and single-square colour.
 var induction = null;
@@ -625,99 +460,33 @@ function inductionNext() {
   }
 }
 
-function chapterTwoExtra() {
-  var board = EXAMPLE_BOARDS.base6;
-  resetChapter(board.grid);
-  view.cats = copyCells(board.solution);
-  setText("title", "4 cats on 6×6 is the smallest with two spare rows");
-  byId("caption").innerHTML = "Three single-square colours pin three cats, and their blocked rows, columns and neighbours leave the big colour one legal square. A SAT search over every possible solution shows <b>3 cats on 5×5 can never be unique</b>, so this really is the smallest.";
-  setStatus([[4, "cats"], ["6×6", "board"], solutionLabel(solveBoard(board.grid, 4, 3))]);
+// The public site's first page: what the game is, and the questions to explore.
+function chapterIntro() {
+  // an ordinary 5x5 puzzle with one solution (the same seed always gives the same board)
+  var found = findUniqueBoard(5, 5, 11, 800);
+  var grid = found.grid;
+  if (!grid) {
+    grid = randomBoard(5, 5, 3);
+  }
+  resetChapter(grid);
+  var result = solveBoard(grid, 5, 3);
+  if (result.solutions.length > 0) {
+    view.cats = copyCells(result.solutions[0]);
+  }
+  setText("title", "Can a board have one solution and room to spare?");
+  byId("caption").innerHTML = "In Meowdoku every colour gets exactly one cat. No two cats share a row or a column, and cats never touch, not even at the corners. The usual board is n×n for n colours, and a good puzzle has <b>exactly one solution</b>. So: can a board with <b>more rows than cats</b> still have just one solution? And how does the number of solutions change as you stretch the board or add cats? Play around and find out!";
+  setStatus([["1", "cat per colour"], ["1", "cat at most per row or column"], ["0", "cats touching"]]);
+  setSteps([
+    { text: "Open the playground", primary: true, onClick: function () { openChapter("playground"); } },
+    { text: "Watch the induction", onClick: function () { openChapter("induction"); } },
+    { text: "Explore the solution space", onClick: function () { openChapter("space"); } }
+  ]);
   render();
 }
 
-function chapterLimit() {
-  function show(boardName) {
-    var board = EXAMPLE_BOARDS[boardName];
-    view = emptyView(copyGrid(board.grid));
-    view.cats = copyCells(board.solution);
-    var size = board.grid.length;
-    var rowHasCat = [];
-    var colHasCat = [];
-    for (var i = 0; i < size; i++) {
-      rowHasCat.push(false);
-      colHasCat.push(false);
-    }
-    for (var k = 0; k < board.solution.length; k++) {
-      rowHasCat[board.solution[k][0]] = true;
-      colHasCat[board.solution[k][1]] = true;
-    }
-    for (var j = 0; j < size; j++) {
-      if (!rowHasCat[j]) {
-        view.hiRows.push(j);
-      }
-      if (!colHasCat[j]) {
-        view.hiCols.push(j);
-      }
-    }
-    for (var a = 0; a < view.hiRows.length; a++) {
-      for (var b = 0; b < view.hiCols.length; b++) {
-        view.rings.push([view.hiRows[a], view.hiCols[b]]);
-      }
-    }
-    var spare = view.hiRows.length;
-    setStatus([[spare, "spare rows"], [spare * spare, "squares to guard"], [4, "most one spare row can guard"]]);
-    render();
-  }
-
-  resetChapter(EXAMPLE_BOARDS.base6.grid);
-  setText("title", "Every spare square needs a diagonal guard");
-  byId("caption").innerHTML = "Circled squares sit in a spare row and a spare column. If no cat touches one, its colour's cat could hop there and the solution is no longer unique. Only diagonal cats can touch it, and the rows above and below hold one cat each, so <b>a spare row can guard at most 4 squares</b>. That caps spare rows at 4, and a closer look rules out 4 as well.";
-  setChoiceSteps([
-    { text: "2 spare rows", onClick: function () { show("base6"); } },
-    { text: "1 spare row", onClick: function () { show("base4"); } }
-  ]);
-  show("base6");
-}
-
-function chapterNoSingles() {
-  function show(boardName) {
-    var grid = EXAMPLE_BOARDS[boardName].grid;
-    var colours = 0;
-    var sizes = [];
-    for (var r = 0; r < grid.length; r++) {
-      for (var c = 0; c < grid.length; c++) {
-        if (grid[r][c] + 1 > colours) {
-          colours = grid[r][c] + 1;
-        }
-      }
-    }
-    for (var k = 0; k < colours; k++) {
-      sizes.push(0);
-    }
-    for (var r2 = 0; r2 < grid.length; r2++) {
-      for (var c2 = 0; c2 < grid.length; c2++) {
-        sizes[grid[r2][c2]]++;
-      }
-    }
-    var smallest = Math.min.apply(null, sizes);
-    var result = solveBoard(grid, colours, 3);
-    view = emptyView(copyGrid(grid));
-    view.cats = copyCells(result.solutions[0]);
-    setStatus([[colours, "cats"], [grid.length + "×" + grid.length, "board"], solutionLabel(result), [smallest, "smallest region"]]);
-    render();
-    playground.grid = copyGrid(grid);
-    playground.colours = colours;
-  }
-
-  resetChapter(EXAMPLE_BOARDS.noSingles5.grid);
-  setText("title", "Unique with a spare row, and no colour is a single square");
-  byId("caption").innerHTML = "These were found by SAT search with every region at least 2 or 3 squares. A <b>spare row does not stop real puzzles</b>, but it takes away the row-counting trick, so some need a short lookahead. Open the Playground and press Deduce to watch which rules fire.";
-  setChoiceSteps([
-    { text: "4 cats on 5×5", onClick: function () { show("noSingles5"); } },
-    { text: "3 cats on 4×4", onClick: function () { show("noSingles4"); } },
-    { text: "5 cats on 6×6", onClick: function () { show("noSingles6"); } }
-  ]);
-  show("noSingles5");
+// The public site's solution-space page shows the graphs and the zone map instead of the board.
+function chapterSpace() {
+  stopAnimation();
 }
 
 // ---------------------------------------------------------------- playground
@@ -789,7 +558,7 @@ function playgroundRefresh() {
     }
   }
   render();
-  setStatus([[colours, "cats"], [size + "×" + size, "board"], solutionLabel(result), [Math.max(spare, 0), "spare rows"]]);
+  setStatus([[colours, "cats"], [size + "×" + size, "board"], solutionLabel(result), [Math.max(spare, 0), spare === 1 ? "spare row" : "spare rows"]]);
   if (playground.cats.length === colours && !anyClash) {
     setText("note", "Solved: every colour has its cat and none of them touch.");
   } else if (anyClash) {
@@ -1130,17 +899,18 @@ function drawZones() {
 
 // ---------------------------------------------------------------- navigation
 
-var CHAPTERS = [
-  { id: "rules", title: "The one rule", open: chapterRules },
-  { id: "pigeonhole", title: "Too few rows", open: chapterPigeonhole },
-  { id: "extra-row", title: "One row too many", open: chapterExtraRow },
-  { id: "unique-anyway", title: "Unique anyway", open: chapterUniqueAnyway },
+var PUBLIC_CHAPTERS = [
+  { id: "intro", title: "The game", open: chapterIntro },
+  { id: "playground", title: "Playground", open: chapterPlayground },
   { id: "induction", title: "Induction", open: chapterInduction },
-  { id: "two-extra", title: "Two extra rows", open: chapterTwoExtra },
-  { id: "limit", title: "The spare-row limit", open: chapterLimit },
-  { id: "no-singles", title: "No single squares", open: chapterNoSingles },
-  { id: "playground", title: "Playground", open: chapterPlayground }
+  { id: "space", title: "Solution space", open: chapterSpace, page: "space" }
 ];
+var CHAPTERS = PUBLIC_CHAPTERS;
+// the recording site loads js/recording.js first, which supplies the full list
+var RECORDING = typeof recordingChapters === "function";
+if (RECORDING) {
+  CHAPTERS = recordingChapters();
+}
 
 function openChapter(id) {
   var chapter = CHAPTERS[0];
@@ -1152,10 +922,32 @@ function openChapter(id) {
   for (var j = 0; j < CHAPTERS.length; j++) {
     byId("chapter-" + CHAPTERS[j].id).classList.toggle("on", CHAPTERS[j] === chapter);
   }
+  showPage(chapter.page || "board");
   chapter.open();
   drawZones();
   if (location.hash !== "#" + chapter.id) {
     history.replaceState(null, "", "#" + chapter.id);
+  }
+}
+
+// On the public site the board and the graphs are separate pages;
+// the recording site shows both all the time.
+function showPage(page) {
+  var boardBand = byId("boardBand");
+  var spaceBands = document.querySelectorAll(".spaceBand");
+  if (RECORDING) {
+    boardBand.classList.remove("hide");
+    for (var i = 0; i < spaceBands.length; i++) {
+      spaceBands[i].classList.remove("hide");
+    }
+    return;
+  }
+  boardBand.classList.toggle("hide", page === "space");
+  for (var j = 0; j < spaceBands.length; j++) {
+    spaceBands[j].classList.toggle("hide", page !== "space");
+  }
+  if (page === "space") {
+    drawBigCharts();
   }
 }
 
@@ -1210,7 +1002,7 @@ function start() {
 
   wirePlayground();
   var hadSettings = loadSettings();
-  openChapter(location.hash.slice(1) || "rules");
+  openChapter(location.hash.slice(1) || CHAPTERS[0].id);
   if (!hadSettings) {
     openSetup();
   }

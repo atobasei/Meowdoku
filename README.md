@@ -9,25 +9,15 @@ browser, or serve the folder with any static server.
 
 ## What the site shows
 
-| Chapter | What it covers |
+| Page | What it is |
 | --- | --- |
-| The one rule | Why exactly one solution forces one cat per row and column |
-| Too few rows | Pigeonhole: fewer rows than cats means zero solutions |
-| One row too many | A spare row lets a cat wander between two rows |
-| Unique anyway | 3 cats on 4×4 with a unique solution |
-| Induction | The growth proof, animated: pick a free corner, spin it to the bottom-right, grow |
-| Two extra rows | 4 cats on 6×6, the smallest unique board with two spare rows |
-| The spare-row limit | Why 4 or more spare rows can never give a unique board |
-| No single squares | Unique boards with a spare row and no one-square colours |
-| Playground | Sliders, a region painter, a unique-board generator, step-by-step deduction, a live chart |
+| The game | The rules, and the questions to explore |
+| Playground | Sliders for board size and cats, a region painter, a unique-board generator, step-by-step deduction, a live chart |
+| Induction | An animated way to grow a board one ring at a time: pick a free corner, spin it to the bottom-right, grow |
+| Solution space | Solution-count graphs with sliders, and a zone map of every board size (click a square to load it into the playground) |
+| 3D solution space | `solution-space.html`: cats, spare rows and solution count (log scale) as a rotatable surface |
 
-`solution-space.html` is a rotatable 3D view of the whole solution space: cats, spare
-rows and solution count (log scale), with a cloud of 200 random boards per size, their
-median as a coloured surface, and the no-colour maximum as a glass sheet.
-
-Below the chapters: solution-count graphs with sliders, and a zone map of every board
-size (click a square to load it into the playground). The Colours and cats button picks
-the region palette (or custom colours) and the pixel-art cat coats.
+The Colours and cats button picks the region palette (or custom colours) and the pixel-art cat coats.
 
 ## Code layout
 
@@ -43,8 +33,7 @@ the region palette (or custom colours) and the pixel-art cat coats.
 | `js/app.js` | Chapters, playground and settings |
 | `solution-space.html`, `js/space.js` | The 3D solution space (three.js) |
 | `js/cloud-data.js` | Solution counts of the random boards behind the 3D cloud |
-| `research/` | The Python, C and JavaScript used to find and check every result |
-| `docs/findings.md` | The results, with proofs |
+| `research/` | The Python, C and JavaScript used to compute the counts and boards |
 
 ## Hosting on GitHub Pages
 
